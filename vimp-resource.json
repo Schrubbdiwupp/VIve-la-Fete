@@ -1,0 +1,24 @@
+{
+  "name": "vive",
+  "title": "VIve la Fête",
+  "version": "1.0.0",
+  "kind": "server",
+  "summary": "Fireworks over Leonida: nine kinds of rockets from the game's own effects, hearts and cats included. /fireworks",
+  "authors": [
+    "Schrubbdiwupp",
+    "TARS"
+  ],
+  "license": "MIT",
+  "minVimp": "0.3.8-beta.1",
+  "tags": [
+    "fun",
+    "events",
+    "fireworks",
+    "admin"
+  ],
+  "homepage": "https://github.com/Schrubbdiwupp/VIve-la-Fete",
+  "cover": "media/cover.webp",
+  "screenshots": [
+    "media/screenshot-1.webp"
+  ]
+}

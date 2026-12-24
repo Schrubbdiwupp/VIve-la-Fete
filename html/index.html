@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+/* VIve la Fête – menu: wine red + pink, a cat */
+:root { --wine:#5a1028; --pink:#ff9ec7; --light:#ffd6e7; --gold:#ffd36e; }
+* { box-sizing:border-box; margin:0; padding:0; }
+html, body { width:100%; height:100%; overflow:hidden; background:transparent; font-family:'Segoe UI', Arial, sans-serif; user-select:none; }
+.hidden { display:none !important; }
+#menu { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(20,2,10,.35); }
+.card { width:520px; padding:20px 26px 18px; border-radius:18px; color:var(--light);
+  background:linear-gradient(160deg, rgba(123,26,58,.97), rgba(50,6,22,.97)); border:2px solid var(--pink);
+  box-shadow:0 0 34px rgba(255,158,199,.4); }
+h1 { font-size:30px; letter-spacing:3px; color:#fff; text-shadow:0 0 14px var(--pink); text-align:center; }
+.sub { text-align:center; font-size:13px; opacity:.75; margin:2px 0 14px; letter-spacing:1px; }
+h2 { font-size:13px; text-transform:uppercase; letter-spacing:2px; color:var(--pink); margin:14px 0 7px; }
+.row { display:flex; flex-wrap:wrap; gap:7px; align-items:center; }
+button { cursor:pointer; border:2px solid var(--pink); background:rgba(90,16,40,.85); color:var(--light); border-radius:10px;
+  padding:7px 12px; font-size:15px; font-weight:600; }
+button:hover { background:rgba(255,158,199,.25); }
+button.on { background:var(--pink); color:var(--wine); }
+input[type=number] { width:80px; padding:7px 8px; border-radius:10px; border:2px solid var(--pink); background:rgba(30,4,14,.8);
+  color:#fff; font-size:15px; font-weight:600; }
+.kinds button { font-size:14px; padding:6px 10px; }
+.kinds button.off { opacity:.4; border-style:dashed; }
+.small { font-size:12px; opacity:.7; margin-left:4px; }
+.actions { display:flex; gap:10px; margin-top:18px; }
+.actions button { flex:1; padding:11px; font-size:17px; }
+#go { background:var(--pink); color:var(--wine); font-weight:800; letter-spacing:1px; }
+#go:hover { background:#fff; }
+#stop { border-color:var(--gold); color:var(--gold); }
+.brand { margin-top:12px; text-align:center; font-size:11px; letter-spacing:2px; opacity:.5; text-transform:uppercase; }
+</style>
+</head>
+<body>
+<div id="menu" class="hidden">
+  <div class="card">
+    <h1>🎆 VIve la Fête 🐱</h1>
+    <div class="sub" id="t_sub"></div>
+
+    <h2 id="t_len"></h2>
+    <div class="row" id="presets"></div>
+    <div class="row" style="margin-top:7px">
+      <input type="number" id="minutes" min="1" step="1"> <span id="t_min"></span><span class="small" id="t_max"></span>
+    </div>
+
+    <h2 id="t_pace"></h2>
+    <div class="row" id="paces"></div>
+
+    <h2 id="t_kinds"></h2>
+    <div class="row kinds" id="kinds"></div>
+    <div class="small" style="margin:6px 0 0" id="t_kindhint"></div>
+
+    <div class="actions">
+      <button id="stop"></button>
+      <button id="close"></button>
+      <button id="go"></button>
+    </div>
+    <div class="brand">Schrubbdiwupp &amp; TARS · Miau 🐾</div>
+  </div>
+</div>
+<script>
+const RES = (typeof GetParentResourceName === 'function') ? GetParentResourceName() : 'vive';
+const post = (name, data) => fetch(`https://${RES}/${name}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data || {}) }).catch(() => {});
+const T = {
+  en: { sub: 'Fireworks over Leonida', len: 'How long', min: 'minutes', max: 'at most', pace: 'Pace', kinds: 'Rockets',
+        kindhint: 'Click: on/off · right-click: one test rocket above you', go: 'FIRE!', stop: 'Stop show', close: 'Close',
+        calm: 'Calm', normal: 'Normal', wild: 'Wild',
+        names: { peony: 'Ball', chrysanthemum: 'Chrysanthemum', ring: 'Ring', willow: 'Willow', palm: 'Palm', crossette: 'Crossette', strobe: 'Strobe', heart: 'Heart ❤️', cat: 'Cat 🐱' } },
+  de: { sub: 'Feuerwerk über Leonida', len: 'Wie lange', min: 'Minuten', max: 'höchstens', pace: 'Tempo', kinds: 'Raketen',
+        kindhint: 'Klick: an/aus · Rechtsklick: eine Testrakete über dir', go: 'ZÜNDEN!', stop: 'Show stoppen', close: 'Schließen',
+        calm: 'Ruhig', normal: 'Normal', wild: 'Wild',
+        names: { peony: 'Kugel', chrysanthemum: 'Chrysantheme', ring: 'Ring', willow: 'Trauerweide', palm: 'Palme', crossette: 'Crossette', strobe: 'Strobo', heart: 'Herz ❤️', cat: 'Katze 🐱' } },
+};
+let L = T.en, pace = 'normal', maxMinutes = 60, kindsOn = {};
+const $ = (id) => document.getElementById(id);
+
+function build(d) {
+  L = T[d.lang] || T.en;
+  maxMinutes = d.maxMinutes || 60;
+  $('t_sub').textContent = L.sub; $('t_len').textContent = L.len; $('t_min').textContent = L.min;
+  $('t_max').textContent = `(${L.max} ${maxMinutes})`; $('t_pace').textContent = L.pace; $('t_kinds').textContent = L.kinds;
+  $('t_kindhint').textContent = L.kindhint; $('go').textContent = L.go; $('stop').textContent = L.stop; $('close').textContent = L.close;
+  $('stop').classList.toggle('hidden', !d.running);
+  $('minutes').max = maxMinutes;
+  if (!$('minutes').value) $('minutes').value = 5;
+
+  const pr = $('presets'); pr.innerHTML = '';
+  for (const m of (d.presets || [1, 5, 10, 15, 30, 60])) {
+    if (m > maxMinutes) continue;
+    const b = document.createElement('button');
+    b.textContent = m >= 60 ? `${m / 60} h` : `${m} min`;
+    b.onclick = () => { $('minutes').value = m; mark(); };
+    b.dataset.m = m; pr.appendChild(b);
+  }
+  const pa = $('paces'); pa.innerHTML = '';
+  for (const p of ['calm', 'normal', 'wild']) {
+    const b = document.createElement('button');
+    b.textContent = L[p]; b.dataset.p = p;
+    b.onclick = () => { pace = p; mark(); };
+    pa.appendChild(b);
+  }
+  const ki = $('kinds'); ki.innerHTML = '';
+  for (const k of (d.kinds || [])) {
+    if (kindsOn[k] === undefined) kindsOn[k] = true;
+    const b = document.createElement('button');
+    b.textContent = L.names[k] || k; b.dataset.k = k;
+    b.onclick = () => { kindsOn[k] = !kindsOn[k]; mark(); };
+    b.oncontextmenu = (e) => { e.preventDefault(); post('test', { kind: k }); };
+    ki.appendChild(b);
+  }
+  mark();
+}
+function mark() {
+  const m = Number($('minutes').value);
+  for (const b of $('presets').children) b.classList.toggle('on', Number(b.dataset.m) === m);
+  for (const b of $('paces').children) b.classList.toggle('on', b.dataset.p === pace);
+  for (const b of $('kinds').children) b.classList.toggle('off', !kindsOn[b.dataset.k]);
+}
+$('minutes').oninput = mark;
+$('go').onclick = () => {
+  let m = Math.max(1, Math.min(maxMinutes, Math.round(Number($('minutes').value) || 5)));
+  const kinds = Object.keys(kindsOn).filter((k) => kindsOn[k]);
+  post('start', { minutes: m, pace, kinds: kinds.length ? kinds : Object.keys(kindsOn) });
+};
+$('stop').onclick = () => post('stop');
+$('close').onclick = () => post('close');
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') post('close'); });
+window.addEventListener('message', (e) => {
+  const d = e.data || {};
+  if (d.type !== 'menu') return;
+  $('menu').classList.toggle('hidden', !d.on);
+  if (d.on) build(d);
+});
+</script>
+</body>
+</html>
